@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Del acoso al miedo — Power & Ika</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Del acoso al miedo</h1>
+    <p class="subtitle">El migajero Power y la Fuerza Peruana de Ika — 60 capítulos</p>
+  </header>
+  <main>
+    <nav class="pager">
+      <button id="prev">« Anterior</button>
+      <span>Capítulo <span id="current">1</span> / 60</span>
+      <button id="next">Siguiente »</button>
+    </nav>
+
+    <article id="chapter" class="chapter"></article>
+
+    <nav class="toc" id="toc"></nav>
+  </main>
+  <footer>
+    <p>Abre `index.html` en tu navegador y navega con los botones o la tabla de contenidos.</p>
+  </footer>
+
+  <script src="chapters-new.js"></script>
+  <script>
+    const chapterEl = document.getElementById('chapter');
+    const currentEl = document.getElementById('current');
+    const prevBtn = document.getElementById('prev');
+    const nextBtn = document.getElementById('next');
+    const toc = document.getElementById('toc');
+
+    let page = 1;
+    let total = 60;
+
+    function showLoading(){
+      chapterEl.innerHTML = '<p style="opacity:.6;text-align:center;padding:1.5rem">Cargando capítulos…</p>';
+    }
+
+    function render(pageNum){
+      if(!Array.isArray(window.chapters) || window.chapters.length===0){
+        showLoading();
+        return;
+      }
+      total = window.chapters.length;
+      const idx = Math.max(1, Math.min(total, pageNum)) - 1;
+      chapterEl.innerHTML = `<h2>Capítulo ${idx+1}</h2>${window.chapters[idx]}`;
+      currentEl.textContent = idx+1;
+      page = idx+1;
+      window.scrollTo(0,0);
+    }
+
+    prevBtn.addEventListener('click', ()=> render(page-1));
+    nextBtn.addEventListener('click', ()=> render(page+1));
+
+    function buildToc(count){
+      toc.innerHTML = '';
+      for(let i=1;i<=count;i++){
+        const a = document.createElement('button');
+        a.className = 'toc-item';
+        a.textContent = i;
+        a.addEventListener('click',()=> render(i));
+        toc.appendChild(a);
+      }
+    }
+
+    // initial loading state
+    showLoading();
+
+    // wait for chapters to be ready (chapters.js may populate asynchronously)
+    const start = Date.now();
+    const waitForChapters = setInterval(()=>{
+      if(Array.isArray(window.chapters) && window.chapters.length>0){
+        clearInterval(waitForChapters);
+        buildToc(window.chapters.length);
+        const params = new URLSearchParams(location.search);
+        const p = parseInt(params.get('p'));
+        render(p && p>=1 && p<=window.chapters.length ? p : 1);
+      } else if(Date.now() - start > 5000){
+        // after timeout, fallback to empty placeholders
+        clearInterval(waitForChapters);
+        window.chapters = Array.from({length:60},(_,i)=>`<p>Capítulo ${i+1}: (contenido no disponible)</p>`);
+        buildToc(window.chapters.length);
+        render(1);
+      }
+    },100);
+  </script>
+</body>
+</html>
